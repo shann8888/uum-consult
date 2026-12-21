@@ -142,7 +142,7 @@ function ConsultationDialog({ item, initialAction, onClose }: { item: Appointmen
     </div>}
     {action && <form className="form-stack action-confirm" onSubmit={submit}>
       {action === 'Rejected' ? <label>Rejection reason<textarea name="reason" required minLength={3} maxLength={500} rows={3} /></label>
-        : <p>{action === 'Cancelled' ? 'Cancel this consultation and release the slot?' : action === 'Approved' ? 'Approve this request and share the session details with the student?' : 'Mark this consultation as completed?'}</p>}
+        : <p>{action === 'Cancelled' ? 'Cancel this consultation and release the slot?' : action === 'Approved' ? 'Confirm this consultation? The student will receive the venue or meeting link.' : 'Mark this consultation as completed?'}</p>}
       <ErrorNotice error={error} />
       <div className="dialog-actions"><button className="button secondary" type="button" onClick={() => { setAction(null); setError(''); }} disabled={busy}>Go back</button>
         <button className={`button ${isDestructive(action) ? 'danger' : 'primary'}`} disabled={busy}>{busy ? 'Saving…' : `Confirm ${actionLabels[action].toLowerCase()}`}</button></div>
