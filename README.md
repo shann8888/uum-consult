@@ -1,5 +1,7 @@
 # UUM Consult
 
+[![Checks](https://github.com/shann8888/uum-consult/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/shann8888/uum-consult/actions/workflows/checks.yml)
+
 **Student Consultation Booking System** by group **PALATAU**, for STIWK2014(A) Software Engineering, Universiti Utara Malaysia.
 
 Students find a free consultation time and send a request. Lecturers publish their times and approve or reject requests. It replaces requests scattered across WhatsApp, email and face-to-face conversations.
@@ -129,6 +131,8 @@ uum-consult/
 | Browser tests in Microsoft Edge | `$env:TEST_EDGE='1'; npx.cmd playwright test --project=edge` | 4 of 4 passed |
 | 100 requests at once | `npm.cmd run test:perf` | 95% within 0.25 seconds |
 | Code checks | `npm.cmd run lint` and `npm.cmd run typecheck` | Passed |
+
+GitHub runs the code checks, API tests and browser tests again after every push. See the [latest runs](https://github.com/shann8888/uum-consult/actions).
 
 Run `npm.cmd run build` before the browser tests. Every test case is in the [test results](docs/test-results.md), including what has not been tested yet.
 
