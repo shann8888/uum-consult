@@ -1,5 +1,19 @@
 # D3 verification results
 
+## Hesshan's test run, 21 December 2026
+
+I ran these checks on my own laptop (Windows 11, Node.js 26.13.1) before submitting D3.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Type check | `npm run typecheck` | Passed |
+| Lint | `npm run lint` | Passed |
+| Production build | `npm run build` | Passed |
+| API tests | `npm test` | 14 of 14 passed |
+| Browser tests in Microsoft Edge | `npx playwright test --project=edge` | 4 of 4 passed |
+| 100 slot searches at once | `npm run test:perf` | 95% within 221 ms, 0 errors |
+| 100 bookings at once | `npm run test:perf` | 95% within 241 ms, 0 errors |
+
 ## Latest run, 21 December 2026
 
 Windows 11, Node.js 26.13.1, after the D2 consistency changes. Run by Claude Code on Hesshan's laptop.
