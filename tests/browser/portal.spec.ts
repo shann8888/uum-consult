@@ -196,3 +196,37 @@ test('UI-03 covers all eight requested widths, keyboard and mobile navigation', 
   await expect(page.getByRole('heading', { name: 'Manage slots' })).toBeVisible();
   await capture(page, 'lecturer-tablet-820');
 });
+
+test('UI-05 an open window shows the latest status when the student cancels first', async ({ browser }, info) => {
+  test.skip(!chromiumEngines.includes(info.project.name), 'Status conflict runs in a Chromium engine.');
+  const student = await browser.newPage();
+  const lecturer = await browser.newPage();
+  try {
+    await login(student, 'Student');
+    await student.goto('/find?lecturer=3');
+    await student.getByRole('button', { name: 'Request slot' }).first().click();
+    await student.getByLabel('Consultation topic').fill('Old screen check');
+    await student.getByRole('button', { name: 'Send request' }).click();
+    await expect(student.getByRole('dialog').getByText('Request submitted', { exact: true })).toBeVisible();
+
+    await login(lecturer, 'Lecturer');
+    await lecturer.goto('/requests?view=pending');
+    await lecturer.getByRole('button', { name: 'Approve: Old screen check' }).click();
+    await expect(lecturer.getByRole('button', { name: 'Confirm approve request' })).toBeVisible();
+
+    await student.goto('/consultations');
+    await student.getByRole('button', { name: 'Cancel: Old screen check' }).click();
+    await student.getByRole('button', { name: 'Confirm cancel request' }).click();
+    await expect(student.getByRole('status').filter({ hasText: 'Consultation cancelled' })).toBeVisible();
+
+    await lecturer.getByRole('button', { name: 'Confirm approve request' }).click();
+    const dialog = lecturer.getByRole('dialog');
+    await expect(dialog.getByText('This request was already cancelled by the student. The latest status is shown above.')).toBeVisible();
+    await expect(dialog.getByText('Cancelled', { exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /^Confirm/ })).toHaveCount(0);
+    await capture(lecturer, 'status-conflict-after');
+  } finally {
+    await student.close();
+    await lecturer.close();
+  }
+});

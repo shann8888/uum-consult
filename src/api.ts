@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public currentStatus?: string) { super(message); }
 }
 
 export async function api<T>(url: string, method = 'GET', body: unknown = {}, signal?: AbortSignal): Promise<T> {
@@ -10,9 +10,9 @@ export async function api<T>(url: string, method = 'GET', body: unknown = {}, si
     ...(method === 'GET' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
   if (!response.ok) {
-    const data = await response.json().catch(() => null) as { error?: string } | null;
+    const data = await response.json().catch(() => null) as { error?: string; currentStatus?: string } | null;
     if (response.status === 401 && url !== '/auth/login') window.dispatchEvent(new Event('consult-session-expired'));
-    throw new ApiError(response.status, data?.error || 'Could not connect to UUM Consult.');
+    throw new ApiError(response.status, data?.error || 'Could not connect to UUM Consult.', data?.currentStatus);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
