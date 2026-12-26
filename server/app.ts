@@ -1,7 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { ZodError } from 'zod';
-import { loginForm, searchForm, idParam, slotForm, bookingForm, decisionForm, type Profile, type Role, SLOT_UNAVAILABLE, STUDENT_CLASH } from '../shared/contracts.js';
+import { fieldErrors, loginForm, searchForm, idParam, slotForm, bookingForm, decisionForm, type Profile, type Role, SLOT_UNAVAILABLE, STUDENT_CLASH } from '../shared/contracts.js';
 import { loginService, logout, sessionProfile } from './auth.js';
 import { availableSlots, lecturerSlots, listLecturers, removeSlot, saveSlot } from './slots.js';
 import { activity, book, listAppointments, markNotification, notifications, transition } from './appointments.js';
@@ -86,8 +86,9 @@ export function createApp(db: DatabaseSync, options: { secure?: boolean; origin?
   app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) { next(error); return; }
     if (error instanceof ZodError) {
-      const first = error.issues[0];
-      res.status(400).json({ error: first?.message ?? 'Check the information submitted.', field: first?.path.join('.') });
+      const fields = fieldErrors(error.issues);
+      const [field, first] = Object.entries(fields)[0] ?? [];
+      res.status(400).json({ error: first ?? 'Check the information submitted.', field, fields });
     } else if (error instanceof HttpError) {
       res.status(error.status).json({ error: error.message, ...error.details });
     } else if (isBusy(error)) {

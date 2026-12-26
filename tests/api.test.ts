@@ -319,3 +319,16 @@ describe('D4 Modification 2 double booking', () => {
       FROM slots WHERE id = ?`).run(second)).toThrow('Student time clash');
   });
 });
+
+describe('D4 Modification 3 consultation type', () => {
+  it('TYPE-01 returns one clear message for every wrong field of a slot', async () => {
+    const lecturer = await signedIn(2);
+    const wrongOnline = await lecturer.post('/api/lecturer/slots').send({ ...online(), meetingLink: 'not-a-link', end: '09:00' }).expect(400);
+    expect(wrongOnline.body.error).toBe('Enter a valid meeting URL.');
+    expect(wrongOnline.body.fields).toEqual({ meetingLink: 'Enter a valid meeting URL.', end: 'End time must be after start time.' });
+    const wrongFace = await lecturer.post('/api/lecturer/slots').send({ ...face(), location: 'ab', meetingLink: 'https://example.com/' }).expect(400);
+    expect(wrongFace.body.fields).toEqual({ location: 'Enter a consultation venue.', meetingLink: 'A face-to-face slot uses a venue, not a meeting link.' });
+    const wrongMode = await lecturer.post('/api/lecturer/slots').send({ ...online(), location: 'Demo Block B' }).expect(400);
+    expect(wrongMode.body.fields).toEqual({ location: 'An online slot uses a meeting link, not a venue.' });
+  });
+});
