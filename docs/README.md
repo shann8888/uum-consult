@@ -26,6 +26,7 @@ New here? Read the [project README](../README.md) first, then the [demo guide](d
 | [Testing plan](testing-plan.md) | What do we test, and how? |
 | [Test results](test-results.md) | What was the input, expected result, actual result and status of each test? |
 | [D3 screenshots](evidence/d3) | How did the system look before the D4 changes? |
+| [D4 modifications](d4-modifications.md) | What did each D4 change fix, which code changed, and which tests prove it? |
 
 ## 4. Team and process
 
