@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Clock3, ExternalLink, Search } from 'lucide-react';
+import { ArrowRight, Clock3, ExternalLink, Info, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { decisionForm, type Activity, type Appointment, type Decision } from '../shared/contracts.js';
-import { api, message, useResource } from './api.js';
+import { ApiError, api, message, useResource } from './api.js';
 import { usePortal } from './App.js';
 import { Badge, CardHead, ClockLine, DateTile, Dialog, Empty, ErrorNotice, Loading, ModeLabel, PageHead, formatDate, shortDate } from './ui.js';
 
@@ -100,6 +100,7 @@ function ConsultationDialog({ item, initialAction, onClose }: { item: Appointmen
   const [action, setAction] = useState<Decision['status'] | null>(initialAction);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [changed, setChanged] = useState('');
   const now = new Date().toISOString();
   const actions = permittedActions(item, student, now);
 
@@ -115,7 +116,14 @@ function ConsultationDialog({ item, initialAction, onClose }: { item: Appointmen
       appointments.refresh(); timeline.refresh(); inbox.refresh();
       announce(`Consultation ${parsed.data.status.toLowerCase()}.`);
       onClose();
-    } catch (problem) { setError(message(problem)); appointments.refresh(); timeline.refresh(); }
+    } catch (problem) {
+      // D4 Modification 1: someone else changed this request first, so close the form and show the new status.
+      if (problem instanceof ApiError && problem.currentStatus) {
+        setAction(null);
+        setChanged(`${problem.message} The latest status is shown above.`);
+      } else setError(message(problem));
+      appointments.refresh(); timeline.refresh(); inbox.refresh();
+    }
     finally { setBusy(false); }
   }
 
@@ -136,6 +144,7 @@ function ConsultationDialog({ item, initialAction, onClose }: { item: Appointmen
         <strong>{entry.previousStatus ? `${entry.previousStatus} → ${entry.status}` : 'Request submitted'}</strong>
         <small>{entry.actor} · {formatDate(entry.at, { dateStyle: 'medium', timeStyle: 'short' })}</small></li>)}</ol>
     </section>
+    {changed && <div className="notice info" role="status"><Info size={17} aria-hidden="true" /><span>{changed}</span></div>}
     {!action && <div className="dialog-actions">
       {actions.map((status) => <button key={status} className={`button ${isDestructive(status) ? 'danger-outline' : 'primary'}`}
         onClick={() => setAction(status)}>{actionLabels[status]}</button>)}

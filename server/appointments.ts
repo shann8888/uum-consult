@@ -60,13 +60,24 @@ const allowed: Partial<Record<Status, readonly Status[]>> = {
   Approved: ['Completed', 'Cancelled'],
 };
 
+/** D4 Modification 1: tell the user what happened instead of a general "no longer available". */
+const alreadyDone: Record<Status, string> = {
+  Pending: 'This request is still waiting for a decision.',
+  Approved: 'This request was already approved by the lecturer.',
+  Rejected: 'This request was already rejected by the lecturer.',
+  Completed: 'This consultation was already marked as completed.',
+  Cancelled: 'This request was already cancelled by the student.',
+};
+
 export function transition(db: DatabaseSync, profile: Profile, id: number, decision: Decision) {
   return atomic(db, () => {
     if ((profile.role === 'Student') !== (decision.status === 'Cancelled')) throw new HttpError(403, 'This action is unavailable for your role.');
     const appt = db.prepare(`SELECT a.student_id, s.lecturer_id, a.starts_at, a.ends_at, a.topic, a.status ${joins}
       WHERE a.id = ? AND ${ownerClause(profile)} = ?`).get(id, profile.id) as DecisionRow | undefined;
     if (!appt) throw missing();
-    if (!allowed[appt.status]?.includes(decision.status)) throw conflict('This status change is no longer available.');
+    if (!allowed[appt.status]?.includes(decision.status)) {
+      throw new HttpError(409, alreadyDone[appt.status], { currentStatus: appt.status });
+    }
     const at = new Date().toISOString();
     if ((decision.status === 'Approved' || decision.status === 'Cancelled') && appt.starts_at <= at) {
       throw conflict('This consultation has already started.');

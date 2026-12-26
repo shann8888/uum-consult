@@ -194,6 +194,7 @@ textarea { resize: vertical; }
 .skeletons span:nth-child(3) { width: 73%; }
 .notice { display: flex; align-items: flex-start; gap: 8px; border: 1px solid #efc7cd; border-radius: 8px; padding: 10px; font-size: 13px; line-height: 1.4; }
 .notice.error { color: #8c2638; background: #fff3f5; }
+.notice.info { color: #224d94; background: #edf3ff; border-color: #c5d6f2; }
 .notice > span { flex: 1; overflow-wrap: anywhere; }
 .card > .notice { margin: 0 15px 10px; }
 .filter-card > .notice { margin: 12px 0 0; }

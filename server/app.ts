@@ -89,7 +89,7 @@ export function createApp(db: DatabaseSync, options: { secure?: boolean; origin?
       const first = error.issues[0];
       res.status(400).json({ error: first?.message ?? 'Check the information submitted.', field: first?.path.join('.') });
     } else if (error instanceof HttpError) {
-      res.status(error.status).json({ error: error.message });
+      res.status(error.status).json({ error: error.message, ...error.details });
     } else if (isBusy(error)) {
       res.set('Retry-After', '1').status(503).json({ error: 'The schedule is busy. Please try again.' });
     } else if (error instanceof Error && error.message.includes('UNIQUE constraint failed: appointments.slot_id')) {
