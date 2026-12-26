@@ -254,3 +254,18 @@ describe('D3 scheduling, search and appointment lifecycle', () => {
     } finally { rmSync(directory, { recursive: true, force: true }); }
   });
 });
+
+describe('D4 Modification 1 consultation status', () => {
+  it('STATUS-01 the database refuses status changes outside the agreed flow', async () => {
+    const lecturer = await signedIn(2);
+    const student = await signedIn(0);
+    const result = await student.post('/api/appointments').send(submission(await makeSlot(lecturer)));
+    const change = (status: string) => () => db.prepare('UPDATE appointments SET status=? WHERE id=?').run(status, result.body.id);
+    expect(change('Completed')).toThrow('Invalid consultation status change');
+    change('Approved')();
+    expect(change('Rejected')).toThrow('Invalid consultation status change');
+    expect(change('Pending')).toThrow('Invalid consultation status change');
+    change('Completed')();
+    expect(change('Cancelled')).toThrow('Invalid consultation status change');
+  });
+});
