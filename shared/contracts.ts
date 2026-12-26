@@ -34,7 +34,8 @@ export const decisionForm = z.discriminatedUnion('status', [
   z.object({ status: z.literal('Cancelled') }).strict(),
 ]);
 export const idParam = z.coerce.number().int().positive();
-export const searchForm = z.object({ lecturer: idParam.optional(), date: day.optional(), mode: z.enum(modes).optional() }).strict();
+export const searchForm = z.object({ lecturer: idParam.optional(), date: day.optional(), until: day.optional(), mode: z.enum(modes).optional() }).strict()
+  .refine((input) => !input.until || !input.date || input.until >= input.date, { path: ['until'], message: 'Until must be the same as or later than the start date.' });
 export type SlotInput = z.infer<typeof slotForm>;
 
 const wrongDetail: Record<string, string> = {

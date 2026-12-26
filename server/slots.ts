@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { searchForm, type Lecturer, type Slot, type SlotInput } from '../shared/contracts.js';
-import { shiftDay, toUtc } from '../shared/time.js';
+import { localDate, shiftDay, toUtc } from '../shared/time.js';
 import { atomic } from './db.js';
 import { badInput, conflict, missing } from './errors.js';
 
@@ -21,9 +21,11 @@ export function availableSlots(db: DatabaseSync, filter: z.infer<typeof searchFo
   const parameters: Array<string | number> = [new Date().toISOString()];
   if (filter.lecturer) { clauses.push('s.lecturer_id = ?'); parameters.push(filter.lecturer); }
   if (filter.mode) { clauses.push('s.mode = ?'); parameters.push(filter.mode); }
-  if (filter.date) {
+  // D4 Modification 4: "date" alone is one day. With "until" it becomes a range of days, and "until" alone starts today.
+  const from = filter.date ?? (filter.until ? localDate() : undefined);
+  if (from) {
     clauses.push('s.starts_at >= ? AND s.starts_at < ?');
-    parameters.push(toUtc(filter.date, '00:00'), toUtc(shiftDay(filter.date, 1), '00:00'));
+    parameters.push(toUtc(from, '00:00'), toUtc(shiftDay(filter.until ?? from, 1), '00:00'));
   }
   return db.prepare(`${baseSelect} ${slotJoin} WHERE ${clauses.join(' AND ')} ORDER BY s.starts_at, s.id`)
     .all(...parameters) as unknown as Slot[];
