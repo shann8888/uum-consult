@@ -285,3 +285,27 @@ describe('D4 Modification 1 consultation status', () => {
     expect(db.prepare('SELECT COUNT(*) AS total FROM appointment_logs').get()?.total).toBe(4);
   });
 });
+
+describe('D4 Modification 2 double booking', () => {
+  it('BOOK-06 a student cannot hold two overlapping consultations with different lecturers', async () => {
+    const student = await signedIn(0);
+    const first = await makeSlot(await signedIn(2));
+    const overlap = await makeSlot(await signedIn(3), { ...online(), start: '10:15', end: '10:45' });
+    const backToBack = await makeSlot(await signedIn(4), { ...online(), start: '10:45', end: '11:15' });
+    const booked = await student.post('/api/appointments').send(submission(first)).expect(201);
+    const refused = await student.post('/api/appointments').send(submission(overlap)).expect(409);
+    expect(refused.body.error).toBe('You already have "Review requirements" with Dr Mira Iskandar at this time. Please choose a time that does not overlap.');
+    await student.post('/api/appointments').send(submission(backToBack)).expect(201);
+    await student.patch(`/api/appointments/${booked.body.id}/status`).send({ status: 'Cancelled' }).expect(200);
+    await student.post('/api/appointments').send(submission(overlap)).expect(201);
+  });
+
+  it('BOOK-07 two overlapping requests sent at the same moment by one student create only one booking', async () => {
+    const student = await signedIn(0);
+    const first = await makeSlot(await signedIn(2));
+    const second = await makeSlot(await signedIn(3), { ...online(), start: '10:15', end: '10:45' });
+    const results = await Promise.all([first, second].map((slotId) => student.post('/api/appointments').send(submission(slotId))));
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect(db.prepare("SELECT COUNT(*) AS total FROM appointments WHERE status = 'Pending'").get()?.total).toBe(1);
+  });
+});
