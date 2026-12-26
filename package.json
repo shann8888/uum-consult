@@ -1,9 +1,11 @@
 {
   "name": "uum-consult",
-  "version": "1.0.0-d3",
+  "version": "1.1.0-d4",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.15.0" },
+  "engines": {
+    "node": ">=24.15.0"
+  },
   "scripts": {
     "dev": "tsx watch server/index.ts --dev",
     "build": "vite build && tsc -p tsconfig.server.json",
