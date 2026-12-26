@@ -36,6 +36,21 @@ export const decisionForm = z.discriminatedUnion('status', [
 export const idParam = z.coerce.number().int().positive();
 export const searchForm = z.object({ lecturer: idParam.optional(), date: day.optional(), mode: z.enum(modes).optional() }).strict();
 export type SlotInput = z.infer<typeof slotForm>;
+
+const wrongDetail: Record<string, string> = {
+  meetingLink: 'A face-to-face slot uses a venue, not a meeting link.',
+  location: 'An online slot uses a meeting link, not a venue.',
+};
+/** D4 Modification 3: one clear message per form field, so each error can be shown beside its own field. */
+export function fieldErrors(issues: z.ZodError['issues']) {
+  const fields: Record<string, string> = {};
+  for (const issue of issues) {
+    if (issue.code === 'unrecognized_keys') {
+      for (const key of issue.keys) fields[key] ??= wrongDetail[key] ?? 'This detail does not belong in this form.';
+    } else fields[String(issue.path[0] ?? 'form')] ??= issue.message;
+  }
+  return fields;
+}
 export type Decision = z.infer<typeof decisionForm>;
 
 export interface Profile {
