@@ -268,4 +268,20 @@ describe('D4 Modification 1 consultation status', () => {
     change('Completed')();
     expect(change('Cancelled')).toThrow('Invalid consultation status change');
   });
+
+  it('STATUS-02 an action on an old screen gets a clear message with the current status and changes nothing', async () => {
+    const lecturer = await signedIn(2);
+    const student = await signedIn(0);
+    const first = await student.post('/api/appointments').send(submission(await makeSlot(lecturer)));
+    const endpoint = `/api/appointments/${first.body.id}/status`;
+    await student.patch(endpoint).send({ status: 'Cancelled' }).expect(200);
+    const stale = await lecturer.patch(endpoint).send({ status: 'Approved' }).expect(409);
+    expect(stale.body).toEqual({ error: 'This request was already cancelled by the student.', currentStatus: 'Cancelled' });
+    const second = await student.post('/api/appointments').send(submission(await makeSlot(lecturer, face())));
+    const other = `/api/appointments/${second.body.id}/status`;
+    await lecturer.patch(other).send({ status: 'Rejected', reason: 'Please choose a later time.' }).expect(200);
+    const late = await student.patch(other).send({ status: 'Cancelled' }).expect(409);
+    expect(late.body).toEqual({ error: 'This request was already rejected by the lecturer.', currentStatus: 'Rejected' });
+    expect(db.prepare('SELECT COUNT(*) AS total FROM appointment_logs').get()?.total).toBe(4);
+  });
 });
