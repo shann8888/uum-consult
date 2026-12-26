@@ -44,6 +44,11 @@ export function book(db: DatabaseSync, student: number, input: { slotId: number;
         SELECT 1 FROM appointments WHERE slot_id = slots.id AND ${liveReservation})`)
       .get(input.slotId, now) as SlotRow | undefined;
     if (!slot) throw conflict(SLOT_UNAVAILABLE);
+    // D4 Modification 2: one student cannot hold two active consultations that overlap, even with different lecturers.
+    const clash = db.prepare(`SELECT a.topic, lecturer.name AS lecturer ${joins}
+      WHERE a.student_id = ? AND a.status IN ('Pending','Approved') AND a.starts_at < ? AND a.ends_at > ?
+      ORDER BY a.starts_at, a.id LIMIT 1`).get(student, slot.ends_at, slot.starts_at) as { topic: string; lecturer: string } | undefined;
+    if (clash) throw conflict(`You already have "${clash.topic}" with ${clash.lecturer} at this time. Please choose a time that does not overlap.`);
     const id = Number(db.prepare(`INSERT INTO appointments (slot_id, student_id, starts_at, ends_at,
       mode, location, meeting_link, topic, notes, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)`)
       .run(input.slotId, student, slot.starts_at, slot.ends_at, slot.mode, slot.location, slot.meeting_link,

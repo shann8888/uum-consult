@@ -234,6 +234,7 @@ dialog::backdrop { background: #0b193982; }
 .directory-card h2 { margin-top: 11px; }
 .directory-office { min-height: 36px; margin-bottom: 9px; }
 .slot-note { margin: 0; padding: 12px 18px 14px; border-top: 1px solid #e9edf4; color: var(--muted); font-size: 12px; }
+.clash-note { max-width: 240px; padding: 8px 10px; border: 1px solid #f1d39a; border-radius: 8px; color: #7a4f00; background: #fff7e6; font-size: 12px; line-height: 1.4; }
 .status-guide { margin-top: 16px; padding: 14px 16px; border: 1px solid #d8e5fa; border-radius: 10px; background: #f3f7ff; }
 .status-guide h2 { font-size: 13px; font-weight: 710; }
 .status-guide ul { display: flex; flex-wrap: wrap; gap: 9px 20px; margin: 10px 0 0; padding: 0; list-style: none; }

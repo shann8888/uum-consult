@@ -230,3 +230,33 @@ test('UI-05 an open window shows the latest status when the student cancels firs
     await lecturer.close();
   }
 });
+
+test('UI-06 Find a slot warns about a time that clashes with the student own consultation', async ({ browser }, info) => {
+  test.skip(!chromiumEngines.includes(info.project.name), 'Clash warning runs in a Chromium engine.');
+  const lecturer = await browser.newPage();
+  const student = await browser.newPage();
+  const date = shiftDay(localDate(), 4);
+  try {
+    await login(lecturer, 'Lecturer');
+    await lecturer.getByRole('link', { name: 'Create a slot' }).click();
+    const form = lecturer.getByRole('dialog');
+    await form.getByLabel('Date', { exact: true }).fill(date);
+    await form.getByLabel('Start time').fill('14:00');
+    await form.getByLabel('End time').fill('14:30');
+    await form.getByLabel('Consultation type').selectOption('Online');
+    await form.getByLabel('Meeting URL').fill('https://example.com/clash-check');
+    await form.getByRole('button', { name: 'Publish slot' }).click();
+    await expect(lecturer.getByRole('status').filter({ hasText: 'Consultation slot published' })).toBeVisible();
+
+    await login(student, 'Student');
+    await student.goto(`/find?lecturer=3&date=${date}`);
+    const clashRow = student.getByRole('article').filter({ hasText: '2:00 pm' });
+    await expect(clashRow.getByText('Clashes with your consultation: Database schema review')).toBeVisible();
+    await expect(clashRow.getByRole('button', { name: 'Request slot' })).toHaveCount(0);
+    await expect(student.getByRole('article').filter({ hasText: '10:00 am' }).getByRole('button', { name: 'Request slot' })).toBeVisible();
+    await capture(student, 'student-clash-warning');
+  } finally {
+    await lecturer.close();
+    await student.close();
+  }
+});

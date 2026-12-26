@@ -81,6 +81,10 @@ export function FindSlots() {
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<'list' | 'calendar'>('list');
   const [selected, setSelected] = useState<Slot | null>(null);
+  const { appointments } = usePortal();
+  // D4 Modification 2: warn before the student asks for a time that overlaps one of their own active consultations.
+  const clashFor = (slot: Slot) => appointments.data?.find((item) => ['Pending', 'Approved'].includes(item.status)
+    && item.startsAt < slot.endsAt && item.endsAt > slot.startsAt);
   const lecturers = useResource<Lecturer[]>('/lecturers');
   const date = day.safeParse(params.get('date')).data ?? '';
   const lecturerValue = params.get('lecturer') ?? '';
@@ -128,7 +132,8 @@ export function FindSlots() {
       {!slots.loading && !slots.error && slots.data?.map((slot) => <article className="slot-row" key={slot.id}>
         <DateTile date={slot.startsAt} /><div><h3>{slot.lecturer}</h3><p>{slot.department}</p>
           <div className="preview-meta"><ClockLine start={slot.startsAt} end={slot.endsAt} /><ModeLabel mode={slot.mode} /></div></div>
-        <button className="button primary" onClick={() => setSelected(slot)}>Request slot <ArrowRight size={15} /></button>
+        {clashFor(slot) ? <span className="clash-note">Clashes with your consultation: {clashFor(slot)?.topic}</span>
+          : <button className="button primary" onClick={() => setSelected(slot)}>Request slot <ArrowRight size={15} /></button>}
       </article>)}
       <p className="slot-note">A slot is held for one student while its request is pending or approved.</p>
     </section>

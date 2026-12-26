@@ -9,6 +9,7 @@ export type Status = typeof statuses[number];
 
 export const TIME_ZONE = 'Asia/Kuala_Lumpur';
 export const SLOT_UNAVAILABLE = 'This consultation slot is no longer available. Please select another available time.';
+export const STUDENT_CLASH = 'You already have a consultation at this time. Please choose a time that does not overlap.';
 export const day = z.iso.date();
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Enter a valid time.');
 const text = (max: number) => z.string().trim().max(max);
