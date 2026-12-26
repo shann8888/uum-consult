@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, ClipboardList, Pencil, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { modes, slotForm, type Mode, type Slot } from '../shared/contracts.js';
+import { fieldErrors, modes, slotForm, type Mode, type Slot } from '../shared/contracts.js';
 import { localDate, localTime, shiftDay } from '../shared/time.js';
-import { api, message, useResource } from './api.js';
+import { ApiError, api, message, useResource } from './api.js';
 import { usePortal } from './App.js';
 import { AppointmentPreview, OverviewMetric } from './Student.js';
 import { Badge, CardHead, ClockLine, DatePickerStrip, DateTile, Dialog, Empty, ErrorNotice, Loading, ModeLabel, PageHead, shortDate, weekStart } from './ui.js';
@@ -98,16 +98,23 @@ export function ManageSlots() {
 
 function SlotDialog({ existing, initialDate, onClose, refresh }: { existing?: Slot; initialDate: string; onClose: () => void; refresh: () => void }) {
   const [mode, setMode] = useState<Mode>(existing?.mode ?? 'Face-to-Face');
+  // D4 Modification 3: keep both details while the lecturer switches type, and show each error beside its own field.
+  const [venue, setVenue] = useState(existing?.location ?? '');
+  const [link, setLink] = useState(existing?.meetingLink ?? '');
+  const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { announce } = usePortal();
   const navigate = useNavigate();
+  const field = (name: string) => ({ name, 'aria-invalid': Boolean(fields[name]), 'aria-describedby': `${name}-help` });
+  const help = (name: string, hint = '') => <small id={`${name}-help`} className={fields[name] ? 'field-error' : 'field-hint'}>{fields[name] ?? hint}</small>;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const parsed = slotForm.safeParse(Object.fromEntries(fields));
-    if (!parsed.success) { setError(parsed.error.issues[0].message); return; }
+    const parsed = slotForm.safeParse(Object.fromEntries(new FormData(event.currentTarget)));
+    if (!parsed.success) { setFields(fieldErrors(parsed.error.issues)); setError(''); return; }
     setBusy(true);
+    setFields({});
     setError('');
     try {
       await api(existing ? `/lecturer/slots/${existing.id}` : '/lecturer/slots', existing ? 'PATCH' : 'POST', parsed.data);
@@ -115,25 +122,30 @@ function SlotDialog({ existing, initialDate, onClose, refresh }: { existing?: Sl
       announce(existing ? 'Consultation slot updated.' : 'Consultation slot published.');
       navigate('/availability', { replace: true });
       onClose();
-    } catch (problem) { setError(message(problem)); refresh(); }
-    finally { setBusy(false); }
+    } catch (problem) {
+      if (problem instanceof ApiError && problem.fields) setFields(problem.fields);
+      else setError(message(problem));
+      refresh();
+    } finally { setBusy(false); }
   }
 
   return <Dialog title={existing ? 'Edit consultation slot' : 'Create a consultation slot'} detail="Enter your consultation time in Malaysia (MYT)." onClose={onClose} busy={busy}>
-    <form onSubmit={submit} className="form-stack">
-      <label>Date<input type="date" name="date" required min={localDate()} defaultValue={existing ? localDate(new Date(existing.startsAt)) : initialDate < localDate() ? localDate() : initialDate} /></label>
+    <form onSubmit={submit} className="form-stack" noValidate>
+      <div className="field"><label>Date<input type="date" {...field('date')} required min={localDate()} defaultValue={existing ? localDate(new Date(existing.startsAt)) : initialDate < localDate() ? localDate() : initialDate} /></label>{help('date')}</div>
       <div className="form-grid">
-        <label>Start time<input type="time" name="start" required defaultValue={existing ? localTime(existing.startsAt) : ''} /></label>
-        <label>End time<input type="time" name="end" required defaultValue={existing ? localTime(existing.endsAt) : ''} /></label>
+        <div className="field"><label>Start time<input type="time" {...field('start')} required defaultValue={existing ? localTime(existing.startsAt) : ''} /></label>{help('start')}</div>
+        <div className="field"><label>End time<input type="time" {...field('end')} required defaultValue={existing ? localTime(existing.endsAt) : ''} /></label>{help('end')}</div>
       </div>
       <label>Consultation type<select name="mode" value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
         {modes.map((item) => <option key={item}>{item}</option>)}</select></label>
       {mode === 'Online'
-        ? <label key="online">Meeting URL<input name="meetingLink" type="url" maxLength={500} placeholder="https://…" defaultValue={existing?.meetingLink ?? ''} required /></label>
-        : <label key="in-person">Consultation venue<input name="location" maxLength={200} placeholder="Building, floor and room" defaultValue={existing?.location ?? ''} required /></label>}
+        ? <div className="field" key="online"><label>Meeting URL<input {...field('meetingLink')} type="url" maxLength={500} placeholder="https://" value={link} onChange={(event) => setLink(event.target.value)} required /></label>
+          {help('meetingLink', 'Use an https:// link. Students see it only after you approve their request.')}</div>
+        : <div className="field" key="in-person"><label>Consultation venue<input {...field('location')} maxLength={200} placeholder="Building, floor and room" value={venue} onChange={(event) => setVenue(event.target.value)} required /></label>
+          {help('location', 'Students see the venue only after you approve their request.')}</div>}
       <ErrorNotice error={error} />
       <div className="dialog-actions"><button className="button secondary" type="button" onClick={onClose} disabled={busy}>Cancel</button>
-        <button className="button primary" disabled={busy}>{busy ? 'Saving…' : existing ? 'Save changes' : 'Publish slot'}</button></div>
+        <button className="button primary" disabled={busy}>{busy ? 'Saving\u2026' : existing ? 'Save changes' : 'Publish slot'}</button></div>
     </form>
   </Dialog>;
 }

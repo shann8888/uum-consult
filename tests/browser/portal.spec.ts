@@ -260,3 +260,29 @@ test('UI-06 Find a slot warns about a time that clashes with the student own con
     await student.close();
   }
 });
+
+test('UI-07 the slot form keeps typed details when switching type and shows errors beside each field', async ({ page }, info) => {
+  test.skip(!chromiumEngines.includes(info.project.name), 'Form checks run in a Chromium engine.');
+  await login(page, 'Lecturer');
+  await page.getByRole('link', { name: 'Create a slot' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Date', { exact: true }).fill(shiftDay(localDate(), 9));
+  await form.getByLabel('Consultation venue').fill('Demo Block C, Room 3');
+  await form.getByLabel('Consultation type').selectOption('Online');
+  await form.getByLabel('Meeting URL').fill('not-a-link');
+  await form.getByLabel('Consultation type').selectOption('Face-to-Face');
+  await expect(form.getByLabel('Consultation venue')).toHaveValue('Demo Block C, Room 3');
+  await form.getByLabel('Consultation type').selectOption('Online');
+  await expect(form.getByLabel('Meeting URL')).toHaveValue('not-a-link');
+  await form.getByLabel('Start time').fill('11:00');
+  await form.getByLabel('End time').fill('10:00');
+  await form.getByRole('button', { name: 'Publish slot' }).click();
+  await expect(form.getByLabel('Meeting URL')).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.getByText('Enter a valid meeting URL.')).toBeVisible();
+  await expect(form.getByText('End time must be after start time.')).toBeVisible();
+  await capture(page, 'slot-form-field-errors');
+  await form.getByLabel('Meeting URL').fill('https://example.com/type-check');
+  await form.getByLabel('End time').fill('11:30');
+  await form.getByRole('button', { name: 'Publish slot' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Consultation slot published' })).toBeVisible();
+});

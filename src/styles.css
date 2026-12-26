@@ -209,6 +209,11 @@ dialog::backdrop { background: #0b193982; }
 .dialog-schedule p { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 9px; }
 .form-stack { display: grid; gap: 13px; }
+.field { display: grid; gap: 5px; min-width: 0; }
+.field-hint, .field-error { font-size: 12px; line-height: 1.4; }
+.field-hint { color: var(--muted); }
+.field-error { color: #a3263b; font-weight: 560; }
+input[aria-invalid="true"] { border-color: #c8374d; background: #fff8f9; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
 .detail-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .detail-modal, .profile-card .details { display: grid; gap: 12px; }
