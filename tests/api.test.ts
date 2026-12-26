@@ -170,7 +170,7 @@ describe('D3 scheduling, search and appointment lifecycle', () => {
     expect(responses.find((response) => response.status === 409)?.body.error).toBe(SLOT_UNAVAILABLE);
     expect((await lecturer.get('/api/appointments')).body).toHaveLength(1);
     expect(() => db.exec(`INSERT INTO appointments (slot_id, student_id, starts_at, ends_at, mode, location, meeting_link,
-      topic, notes, status, created_at) SELECT slot_id, student_id, starts_at, ends_at, mode, location, meeting_link,
+      topic, notes, status, created_at) SELECT slot_id, 3 - student_id, starts_at, ends_at, mode, location, meeting_link,
       topic, notes, 'Approved', created_at FROM appointments`)).toThrow('UNIQUE constraint');
   });
 
@@ -307,5 +307,15 @@ describe('D4 Modification 2 double booking', () => {
     const results = await Promise.all([first, second].map((slotId) => student.post('/api/appointments').send(submission(slotId))));
     expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
     expect(db.prepare("SELECT COUNT(*) AS total FROM appointments WHERE status = 'Pending'").get()?.total).toBe(1);
+  });
+
+  it('BOOK-08 the database itself refuses an overlapping booking for the same student', async () => {
+    const student = await signedIn(0);
+    const first = await makeSlot(await signedIn(2));
+    const second = await makeSlot(await signedIn(3), { ...online(), start: '10:15', end: '10:45' });
+    await student.post('/api/appointments').send(submission(first)).expect(201);
+    expect(() => db.prepare(`INSERT INTO appointments (slot_id, student_id, starts_at, ends_at, mode, location, meeting_link,
+      topic, notes, status, created_at) SELECT id, 1, starts_at, ends_at, mode, location, meeting_link, 'Copy', '', 'Pending', starts_at
+      FROM slots WHERE id = ?`).run(second)).toThrow('Student time clash');
   });
 });

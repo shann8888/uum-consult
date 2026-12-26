@@ -1,7 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { ZodError } from 'zod';
-import { loginForm, searchForm, idParam, slotForm, bookingForm, decisionForm, type Profile, type Role, SLOT_UNAVAILABLE } from '../shared/contracts.js';
+import { loginForm, searchForm, idParam, slotForm, bookingForm, decisionForm, type Profile, type Role, SLOT_UNAVAILABLE, STUDENT_CLASH } from '../shared/contracts.js';
 import { loginService, logout, sessionProfile } from './auth.js';
 import { availableSlots, lecturerSlots, listLecturers, removeSlot, saveSlot } from './slots.js';
 import { activity, book, listAppointments, markNotification, notifications, transition } from './appointments.js';
@@ -94,6 +94,8 @@ export function createApp(db: DatabaseSync, options: { secure?: boolean; origin?
       res.set('Retry-After', '1').status(503).json({ error: 'The schedule is busy. Please try again.' });
     } else if (error instanceof Error && error.message.includes('UNIQUE constraint failed: appointments.slot_id')) {
       res.status(409).json({ error: SLOT_UNAVAILABLE });
+    } else if (error instanceof Error && error.message.includes('Student time clash')) {
+      res.status(409).json({ error: STUDENT_CLASH });
     } else if (error instanceof SyntaxError && 'status' in error && error.status === 400) {
       res.status(400).json({ error: badInput('Invalid JSON request.').message });
     } else if (error instanceof Error && 'status' in error && error.status === 413) {
