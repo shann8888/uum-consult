@@ -286,3 +286,18 @@ test('UI-07 the slot form keeps typed details when switching type and shows erro
   await form.getByRole('button', { name: 'Publish slot' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Consultation slot published' })).toBeVisible();
 });
+
+test('UI-08 Find a slot searches a date range and marks the earliest available slot', async ({ page }, info) => {
+  test.skip(!chromiumEngines.includes(info.project.name), 'Search checks run in a Chromium engine.');
+  await login(page, 'Student');
+  await page.goto('/find');
+  await page.getByLabel('Date', { exact: true }).fill(shiftDay(localDate(), 1));
+  await page.getByLabel('Until').fill(shiftDay(localDate(), 2));
+  const rows = page.getByRole('article');
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByText('Earliest available')).toHaveCount(1);
+  await expect(rows.first().getByText('Earliest available')).toBeVisible();
+  await capture(page, 'search-date-range');
+  await page.getByLabel('Until').fill(localDate());
+  await expect(page.getByText('Until must be the same as or later than the start date.')).toBeVisible();
+});

@@ -332,3 +332,21 @@ describe('D4 Modification 3 consultation type', () => {
     expect(wrongMode.body.fields).toEqual({ location: 'An online slot uses a meeting link, not a venue.' });
   });
 });
+
+describe('D4 Modification 4 search', () => {
+  it('SEARCH-01 searches a range of dates in time order and checks the range', async () => {
+    const lecturer = await signedIn(2);
+    const student = await signedIn(0);
+    const later = await makeSlot(lecturer, { ...online(), date: shiftDay(testDate(), 2) });
+    const first = await makeSlot(lecturer);
+    const outside = await makeSlot(lecturer, { ...online(), date: shiftDay(testDate(), 5) });
+    const range = await student.get(`/api/slots?date=${testDate()}&until=${shiftDay(testDate(), 2)}`).expect(200);
+    expect(range.body.map((slot: Slot) => slot.id)).toEqual([first, later]);
+    expect(hasId(range.body, outside)).toBe(false);
+    const upTo = await student.get(`/api/slots?until=${shiftDay(testDate(), 2)}`).expect(200);
+    expect(upTo.body.map((slot: Slot) => slot.id)).toEqual([first, later]);
+    expect(hasId((await student.get(`/api/slots?date=${testDate()}`)).body, later)).toBe(false);
+    const wrong = await student.get(`/api/slots?date=${testDate()}&until=${shiftDay(testDate(), -1)}`).expect(400);
+    expect(wrong.body.fields).toEqual({ until: 'Until must be the same as or later than the start date.' });
+  });
+});

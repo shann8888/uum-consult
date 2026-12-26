@@ -87,16 +87,20 @@ export function FindSlots() {
     && item.startsAt < slot.endsAt && item.endsAt > slot.startsAt);
   const lecturers = useResource<Lecturer[]>('/lecturers');
   const date = day.safeParse(params.get('date')).data ?? '';
+  const until = day.safeParse(params.get('until')).data ?? '';
   const lecturerValue = params.get('lecturer') ?? '';
   const lecturer = /^[1-9]\d{0,14}$/.test(lecturerValue) ? lecturerValue : '';
   const mode = modes.find((item) => item === params.get('mode')) ?? '';
   const query = new URLSearchParams();
   if (lecturer) query.set('lecturer', lecturer);
   if (date) query.set('date', date);
+  if (until) query.set('until', until);
   if (mode) query.set('mode', mode);
   const slots = useResource<Slot[]>(`/slots?${query}`);
   const today = localDate();
   const focusDate = date || today;
+  // D4 Modification 4: results come in time order, so the first slot without a clash is the earliest one the student can take.
+  const earliest = slots.data?.find((slot) => !clashFor(slot))?.id;
   const update = (name: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(name, value); else next.delete(name);
@@ -111,6 +115,7 @@ export function FindSlots() {
         <div className="filter-field"><label htmlFor="lecturer-filter">Lecturer</label><select id="lecturer-filter" value={lecturer} onChange={(event) => update('lecturer', event.target.value)}>
           <option value="">All lecturers</option>{lecturers.data?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
         <div className="filter-field"><label htmlFor="date-filter">Date</label><input id="date-filter" type="date" min={today} value={date} onChange={(event) => update('date', event.target.value)} /></div>
+        <div className="filter-field"><label htmlFor="until-filter">Until</label><input id="until-filter" type="date" min={date || today} value={until} onChange={(event) => update('until', event.target.value)} /></div>
         <div className="filter-field"><label htmlFor="type-filter">Consultation type</label><select id="type-filter" value={mode} onChange={(event) => update('mode', event.target.value)}>
           <option value="">All types</option>{modes.map((item) => <option key={item}>{item}</option>)}</select></div>
         <button className="button secondary filter-clear" disabled={!query.size} onClick={() => setParams({}, { replace: true })}>Clear filters</button>
@@ -127,10 +132,10 @@ export function FindSlots() {
         onMove={(delta) => update('date', shiftDay(focusDate, delta))} />}
       <ErrorNotice error={slots.error} retry={slots.refresh} />
       {slots.loading && <Loading />}
-      {!slots.loading && !slots.error && slots.data?.length === 0 && <Empty title="No slots match your filters" detail="Choose another date or clear the filters to see more available times."
+      {!slots.loading && !slots.error && slots.data?.length === 0 && <Empty title="No slots match your filters" detail={until ? 'Try a longer date range or clear the filters.' : 'Choose another date or clear the filters to see more available times.'}
         action={<button className="button secondary" onClick={() => { setView('list'); setParams({}); }}>Show all available slots</button>} />}
       {!slots.loading && !slots.error && slots.data?.map((slot) => <article className="slot-row" key={slot.id}>
-        <DateTile date={slot.startsAt} /><div><h3>{slot.lecturer}</h3><p>{slot.department}</p>
+        <DateTile date={slot.startsAt} /><div><h3>{slot.lecturer}</h3>{slot.id === earliest && <span className="earliest-badge">Earliest available</span>}<p>{slot.department}</p>
           <div className="preview-meta"><ClockLine start={slot.startsAt} end={slot.endsAt} /><ModeLabel mode={slot.mode} /></div></div>
         {clashFor(slot) ? <span className="clash-note">Clashes with your consultation: {clashFor(slot)?.topic}</span>
           : <button className="button primary" onClick={() => setSelected(slot)}>Request slot <ArrowRight size={15} /></button>}
